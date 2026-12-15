@@ -190,3 +190,15 @@ details > summary::-webkit-details-marker { display: none; }
 .skeleton { height: 18px; border-radius: 8px; background: var(--card2); margin: 10px 0; animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .5; } }
 #cal-filter { margin-top: 16px; }
+
+/* Login */
+.login { display: none; }
+body.locked .login { display: flex; min-height: 100vh; min-height: 100dvh; align-items: center; justify-content: center; padding: 24px 24px calc(env(safe-area-inset-bottom) + 24px); }
+body.locked main, body.locked .tabbar, body.locked .sheet { display: none !important; }
+#login-form { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
+.login-logo { width: 64px; height: 64px; color: var(--fg); margin-bottom: 8px; }
+.login-sub { margin: -4px 0 12px; font-size: 15px; }
+.check { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 15px; margin: 2px 0; }
+.check input { width: 20px; height: 20px; accent-color: var(--fg); padding: 0; }
+.login-err { color: var(--neg); font-size: 14px; min-height: 20px; margin: 0; }
+.btn:disabled { opacity: .5; }

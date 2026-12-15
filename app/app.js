@@ -2,7 +2,7 @@
 /* Depot-App: liest die statischen Daten aus data/ und speichert das Depot nur lokal auf dem Gerät. */
 
 const REPO_FALLBACK = 'IanCon02/aktien-app';
-const LS_DEPOT = 'depot.v1', LS_PREF = 'prefs.v1';
+const LS_DEPOT = 'depot.enc.v1', LS_PREF = 'prefs.v1', LS_AUTH = 'auth.v1';
 const S = {
   rows: [], bySym: {}, meta: { fx: {}, thresholds: {} }, events: [], details: {},
   depot: [], prefs: { theme: 'system', plMode: 'total', depotRange: '1M', sort: 'signal', calF: 'all', lines: { s200: true, s50: false } },
@@ -71,7 +71,65 @@ function evalPos(pos) {
   else if (!reasons.length) reasons.push('Trend intakt, keine Warnsignale');
   return { r, p, qty, buy, value, cost, pl, plPct, today, reasons, decision: r.error ? null : ['HOLD', 'WATCH', 'SELL'][sev] };
 }
-function saveDepot() { lsSet(LS_DEPOT, S.depot); S.depotHist = null; }
+function saveDepot() { S.depotHist = null; if (S.key) encryptJSON(S.key, { base: S.depotBase, positions: S.depot }).then((b) => lsSet(LS_DEPOT, b)).catch(() => {}); }
+
+// ---------- Anmeldung & Verschlüsselung ----------
+// Das Depot liegt verschlüsselt (AES-GCM) im Repo und auf dem Gerät. Der Schlüssel entsteht aus E-Mail + Passwort (PBKDF2).
+const b64 = (u8) => btoa(String.fromCharCode(...new Uint8Array(u8)));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function deriveKey(email, pw, salt, iter) {
+  const mat = await crypto.subtle.importKey('raw', new TextEncoder().encode(email.trim().toLowerCase() + '\n' + pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, mat, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+}
+async function decryptJSON(key, box) {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, key, unb64(box.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function encryptJSON(key, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+  return { iv: b64(iv), ct: b64(ct) };
+}
+let SEED;
+async function seed() { if (!SEED) SEED = await getJSON('depot.enc.json'); return SEED; }
+
+async function unlock(key) {
+  const sd = await seed();
+  const remote = await decryptJSON(key, sd); // wirft bei falschem Passwort
+  S.key = key;
+  let local = null; const enc = lsGet(LS_DEPOT, null);
+  if (enc) { try { local = await decryptJSON(key, enc); } catch (_) { local = null; } }
+  try { localStorage.removeItem('depot.v1'); } catch (_) {}
+  if (local && (local.base || '') >= (remote.saved || '')) { S.depot = local.positions || []; S.depotBase = local.base; }
+  else { S.depot = remote.positions || []; S.depotBase = remote.saved; saveDepot(); if (local) setTimeout(() => toast('Depot-Stand vom ' + fDate(remote.saved) + ' geladen'), 600); }
+  document.body.classList.remove('locked');
+  render();
+}
+async function login(e) {
+  e.preventDefault();
+  const email = $('#l-email').value, pw = $('#l-pass').value, btn = $('#l-btn');
+  $('#l-err').textContent = ''; btn.disabled = true; btn.textContent = 'Prüfe …';
+  try {
+    const sd = await seed();
+    const key = await deriveKey(email, pw, unb64(sd.salt), sd.iter);
+    await unlock(key);
+    if ($('#l-keep').checked) lsSet(LS_AUTH, b64(await crypto.subtle.exportKey('raw', key)));
+    if (window.PasswordCredential) { try { await navigator.credentials.store(new PasswordCredential({ id: email, password: pw })); } catch (_) {} }
+    $('#l-pass').value = '';
+    const m = location.hash.match(/stock=([^&]+)/); if (m) openStock(decodeURIComponent(m[1]), false);
+  } catch (err) {
+    $('#l-err').textContent = SEED ? 'E-Mail oder Passwort ist falsch.' : 'Keine Verbindung. Bitte später erneut versuchen.';
+  } finally { btn.disabled = false; btn.textContent = 'Anmelden'; }
+}
+function logout() { try { localStorage.removeItem(LS_AUTH); } catch (_) {} S.key = null; S.depot = []; location.replace(location.pathname); }
+async function boot() {
+  const raw = lsGet(LS_AUTH, null);
+  if (raw) {
+    try { const key = await crypto.subtle.importKey('raw', unb64(raw), 'AES-GCM', true, ['encrypt', 'decrypt']); await unlock(key); return true; }
+    catch (_) { if (SEED) { try { localStorage.removeItem(LS_AUTH); } catch (_) {} } }
+  }
+  document.body.classList.add('locked'); return false;
+}
 
 async function depotHistory() {
   if (S.depotHist) return S.depotHist;
@@ -221,9 +279,12 @@ function renderMore() {
     <button class="btn ghost wide" data-act="reload">Neu laden</button>
     <h3>Depot</h3><div class="box">
       <div class="kv"><span>Positionen</span><span class="v">${S.depot.length}</span></div>
-      <div class="kv"><span>Gespeichert</span><span class="v">nur auf diesem Gerät</span></div></div>
+      <div class="kv"><span>Stand aus GitHub</span><span class="v">${S.depotBase ? fDate(S.depotBase) : '–'}</span></div>
+      <div class="kv"><span>Speicherung</span><span class="v">verschlüsselt</span></div></div>
     <div class="actions"><button class="btn ghost" data-act="export">Sichern</button><label class="btn ghost">Wiederherstellen<input type="file" accept="application/json,.json" id="imp" hidden></label></div>
-    <button class="btn danger wide" data-act="clear">Depot löschen</button>
+    <button class="btn ghost wide" data-act="reseed">Depot-Stand aus GitHub laden</button>
+    <button class="btn danger wide" data-act="clear">Depot auf diesem Gerät leeren</button>
+    <h3>Konto</h3><button class="btn ghost wide" style="margin-top:0" data-act="logout">Abmelden</button>
     <h3>Darstellung</h3><div class="seg" style="grid-template-columns:1fr 1fr 1fr">${['system', 'dark', 'light'].map((t) => `<button data-theme="${t}" class="${S.prefs.theme === t ? 'on' : ''}">${{ system: 'Automatisch', dark: 'Dunkel', light: 'Hell' }[t]}</button>`).join('')}</div>
     <h3>Auf GitHub anpassen</h3><div class="box">
       <a class="kv" href="https://github.com/${r}/edit/main/config/watchlist.json" target="_blank" rel="noopener" style="text-decoration:none"><span>Watchlist bearbeiten</span><span class="v">›</span></a>
@@ -411,7 +472,7 @@ function showTab(t) {
   S.tab = t; $$('.tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
   $$('.view').forEach((v) => (v.hidden = v.id !== 'v-' + t)); window.scrollTo(0, 0); render();
 }
-function render() { ({ depot: renderDepot, watch: renderWatch, cal: renderCal, more: renderMore })[S.tab](); }
+function render() { if (!S.key) return; ({ depot: renderDepot, watch: renderWatch, cal: renderCal, more: renderMore })[S.tab](); }
 function applyTheme() {
   document.documentElement.dataset.theme = S.prefs.theme;
   const dark = S.prefs.theme === 'dark' || (S.prefs.theme === 'system' && !matchMedia('(prefers-color-scheme: light)').matches);
@@ -441,6 +502,8 @@ document.addEventListener('click', (e) => {
   if (a === 'howto-add') howtoAdd();
   if (a === 'reload') { toast('Lade neu …'); refresh(true); }
   if (a === 'clear') { if (confirm('Alle Positionen auf diesem Gerät löschen?')) { S.depot = []; saveDepot(); render(); toast('Depot gelöscht'); } }
+  if (a === 'logout') logout();
+  if (a === 'reseed') { if (confirm('Lokale Änderungen verwerfen und den Depot-Stand aus GitHub laden?')) { seed().then((sd) => decryptJSON(S.key, sd)).then((r) => { S.depot = r.positions || []; S.depotBase = r.saved; saveDepot(); render(); toast('Depot geladen'); }).catch(() => toast('Laden fehlgeschlagen')); } }
   if (a === 'export') {
     const blob = new Blob([JSON.stringify({ app: 'depot', version: 1, saved: new Date().toISOString(), depot: S.depot }, null, 2)], { type: 'application/json' });
     const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = `depot-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(l); l.click(); l.remove();
@@ -460,9 +523,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => S.tab === 'depot' && renderDepot(), 200); });
 
 // ---------- Start ----------
-S.depot = lsGet(LS_DEPOT, []);
 S.prefs = { ...S.prefs, ...lsGet(LS_PREF, {}) }; S.prefs.lines = { s200: true, s50: false, ...(S.prefs.lines || {}) };
 applyTheme();
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyTheme);
-refresh().then(() => { const m = location.hash.match(/stock=([^&]+)/); if (m) openStock(decodeURIComponent(m[1]), false); });
+$('#login-form').addEventListener('submit', login);
+refresh().then(boot).then((ok) => { const m = location.hash.match(/stock=([^&]+)/); if (ok && m) openStock(decodeURIComponent(m[1]), false); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

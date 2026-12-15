@@ -14,7 +14,19 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="locked">
+  <div class="login" id="login">
+    <form id="login-form" method="post" action="./" autocomplete="on">
+      <svg class="login-logo" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="currentColor"/><path d="M96 352 L196 262 L262 312 L416 160" fill="none" stroke="var(--bg)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/><circle cx="416" cy="160" r="26" fill="var(--bg)"/></svg>
+      <h1>Depot</h1>
+      <p class="muted login-sub">Melde dich an, um dein Depot zu sehen.</p>
+      <input type="email" name="email" id="l-email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="E-Mail" required>
+      <input type="password" name="password" id="l-pass" autocomplete="current-password" placeholder="Passwort" required>
+      <label class="check"><input type="checkbox" id="l-keep" checked> Angemeldet bleiben</label>
+      <button class="btn wide" type="submit" id="l-btn">Anmelden</button>
+      <p class="login-err" id="l-err" role="alert"></p>
+    </form>
+  </div>
   <main id="app">
     <!-- DEPOT -->
     <section class="view" id="v-depot">
@@ -53,7 +65,7 @@
         <a class="btn" id="sub-earn">Earnings abonnieren</a>
         <a class="btn ghost" href="data/earnings.ics" download>.ics laden</a>
       </div>
-      <p class="fine">Abonniert aktualisiert sich der Kalender automatisch, wenn sich Termine ändern.</p>
+      <p class="fine">Abonniert aktualisiert sich der Kalender automatisch. Für Mitteilungen am Vorabend: beim Abonnieren am iPhone „Hinweise entfernen“ ausschalten.</p>
       <div class="chips" id="cal-filter">
         <button data-f="all" class="on">Alle</button>
         <button data-f="earnings">Earnings</button>

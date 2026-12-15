@@ -8,7 +8,7 @@ Schwarz-weiße Web-App im Stil von Trade Republic: Depot mit Verlauf, Watchlist 
 
 - Ein GitHub-Actions-Job (`.github/workflows/update.yml`) holt werktags alle 30 Minuten (7–21 Uhr UTC) Kurse, Kennzahlen, Termine und News über Yahoo Finance und Google News, berechnet die Signale und veröffentlicht alles als statische Dateien auf GitHub Pages. Am Wochenende läuft er einmal am Tag.
 - Dein PC muss dafür nicht laufen.
-- **Dein Depot bleibt auf deinem Handy.** Positionen werden nur im Speicher des Browsers abgelegt und nie hochgeladen. Unter „Mehr → Sichern“ kannst du sie als Datei sichern.
+- **Login und Verschlüsselung:** Die App öffnet sich erst nach Anmeldung mit E-Mail und Passwort. Dein Depot liegt nur verschlüsselt (AES-256, Schlüssel aus E-Mail + Passwort) in `app/depot.enc.json` und auf dem Handy. Das Passwort selbst ist nirgends gespeichert.
 
 ## Aktien hinzufügen oder entfernen
 
