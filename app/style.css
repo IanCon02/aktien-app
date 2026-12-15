@@ -202,3 +202,17 @@ body.locked main, body.locked .tabbar, body.locked .sheet { display: none !impor
 .check input { width: 20px; height: 20px; accent-color: var(--fg); padding: 0; }
 .login-err { color: var(--neg); font-size: 14px; min-height: 20px; margin: 0; }
 .btn:disabled { opacity: .5; }
+
+/* Watchlist-Pool */
+.star { width: 36px; height: 36px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.star svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.star.on { color: var(--fg); }
+.star.on svg { fill: currentColor; }
+.star.big { width: 40px; height: 40px; }
+.star.big svg { width: 25px; height: 25px; }
+.row-wrap { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); }
+.row-wrap .row { border-bottom: 0; flex: 1; min-width: 0; }
+.row-wrap:last-child { border-bottom: 0; }
+.sector-h { font-size: 13px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin: 22px 0 2px; display: flex; justify-content: space-between; }
+#watch-mode { margin-bottom: 12px; }
+.row-wrap .spark { width: 46px; }

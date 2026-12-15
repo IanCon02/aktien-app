@@ -6,7 +6,7 @@ const LS_DEPOT = 'depot.enc.v1', LS_PREF = 'prefs.v1', LS_AUTH = 'auth.v1';
 const S = {
   rows: [], bySym: {}, meta: { fx: {}, thresholds: {} }, events: [], details: {},
   depot: [], prefs: { theme: 'system', plMode: 'total', depotRange: '1M', sort: 'signal', calF: 'all', lines: { s200: true, s50: false } },
-  tab: 'depot', depotHist: null,
+  tab: 'depot', depotHist: null, watch: null, wmode: 'mine', sector: 'Alle',
 };
 
 // ---------- Helpers ----------
@@ -71,7 +71,18 @@ function evalPos(pos) {
   else if (!reasons.length) reasons.push('Trend intakt, keine Warnsignale');
   return { r, p, qty, buy, value, cost, pl, plPct, today, reasons, decision: r.error ? null : ['HOLD', 'WATCH', 'SELL'][sev] };
 }
-function saveDepot() { S.depotHist = null; if (S.key) encryptJSON(S.key, { base: S.depotBase, positions: S.depot }).then((b) => lsSet(LS_DEPOT, b)).catch(() => {}); }
+function saveDepot() { S.depotHist = null; if (S.key) encryptJSON(S.key, { base: S.depotBase, positions: S.depot, watch: S.watch }).then((b) => lsSet(LS_DEPOT, b)).catch(() => {}); }
+
+const watchList = () => S.watch || S.rows.filter((r) => r.core).map((r) => r.symbol);
+const isWatched = (sym) => watchList().includes(sym);
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>';
+function toggleWatch(sym) {
+  const w = watchList().slice(), i = w.indexOf(sym);
+  if (i >= 0) w.splice(i, 1); else w.push(sym);
+  S.watch = w; saveDepot();
+  toast(i >= 0 ? 'Von der Watchlist entfernt' : 'Zur Watchlist hinzugefügt');
+  $$(`[data-star="${CSS.escape(sym)}"]`).forEach((b) => b.classList.toggle('on', i < 0));
+}
 
 // ---------- Anmeldung & Verschlüsselung ----------
 // Das Depot liegt verschlüsselt (AES-GCM) im Repo und auf dem Gerät. Der Schlüssel entsteht aus E-Mail + Passwort (PBKDF2).
@@ -100,6 +111,7 @@ async function unlock(key) {
   let local = null; const enc = lsGet(LS_DEPOT, null);
   if (enc) { try { local = await decryptJSON(key, enc); } catch (_) { local = null; } }
   try { localStorage.removeItem('depot.v1'); } catch (_) {}
+  S.watch = (local && local.watch) || remote.watch || null;
   if (local && (local.base || '') >= (remote.saved || '')) { S.depot = local.positions || []; S.depotBase = local.base; }
   else { S.depot = remote.positions || []; S.depotBase = remote.saved; saveDepot(); if (local) setTimeout(() => toast('Depot-Stand vom ' + fDate(remote.saved) + ' geladen'), 600); }
   document.body.classList.remove('locked');
@@ -227,31 +239,58 @@ async function renderDepot() {
 }
 
 // ---------- Ansicht: Watchlist ----------
-function renderWatch() {
-  const q = ($('#q').value || '').toLowerCase();
-  const held = new Set(S.depot.map((p) => p.symbol));
-  let rows = S.rows.filter((r) => !q || (r.name || '').toLowerCase().includes(q) || r.symbol.toLowerCase().includes(q));
-  const k = S.prefs.sort, vo = { GO: 0, WATCH: 1, NOGO: 2 };
-  rows.sort((a, b) => (a.error ? 1 : 0) - (b.error ? 1 : 0) || (
+function watchRow(r, held, k) {
+  const star = `<button class="star ${isWatched(r.symbol) ? 'on' : ''}" data-star="${esc(r.symbol)}" aria-label="Watchlist">${STAR}</button>`;
+  if (r.error) return `<div class="row-wrap"><div class="row"><div class="logo">!</div><div class="mid"><div class="t">${esc(r.name || r.symbol)}</div><div class="s">${esc(r.symbol)} · keine Daten</div></div></div>${star}</div>`;
+  return `<div class="row-wrap"><button class="row" data-open="${esc(r.symbol)}">
+      <div class="logo">${esc(initials(r.name))}</div>
+      <div class="mid"><div class="t">${esc(r.name)}</div><div class="s">${sig(r.verdict)} ${held.has(r.symbol) ? '· im Depot' : ''}${k === 'earn' && r.next_earnings ? ' · ' + fDate(r.next_earnings.date, { day: '2-digit', month: '2-digit' }) : ''}</div></div>
+      ${spark(r.spark)}
+      <div class="r"><div class="t num">${money(r.price, r.currency)}</div><div class="s num ${cls(r.change_pct)}">${arrow(r.change_pct)}${pct(Math.abs(r.change_pct ?? 0), 2, false)}</div></div></button>${star}</div>`;
+}
+function sortRows(rows, k) {
+  const vo = { GO: 0, WATCH: 1, NOGO: 2 };
+  return rows.sort((a, b) => (a.error ? 1 : 0) - (b.error ? 1 : 0) || (
     k === 'signal' ? (vo[a.verdict] ?? 3) - (vo[b.verdict] ?? 3) || (b.score ?? 0) - (a.score ?? 0) :
     k === 'today' ? (b.change_pct ?? -1e9) - (a.change_pct ?? -1e9) :
     k === 'score' ? (b.score ?? -1) - (a.score ?? -1) :
     k === 'earn' ? (a.next_earnings?.date || '9999').localeCompare(b.next_earnings?.date || '9999') :
     (a.name || '').localeCompare(b.name || '')));
+}
+function renderWatch() {
+  const q = ($('#q').value || '').trim().toLowerCase(), k = S.prefs.sort, mode = S.wmode;
+  const held = new Set(S.depot.map((p) => p.symbol)), w = new Set(watchList());
+  $$('#watch-mode button').forEach((b) => b.classList.toggle('on', b.dataset.wm === mode));
   $$('#sort-chips button').forEach((b) => b.classList.toggle('on', b.dataset.sort === k));
-  $('#watch-list').innerHTML = rows.length ? rows.map((r) => r.error ? `
-    <div class="row"><div class="logo">!</div><div class="mid"><div class="t">${esc(r.name || r.symbol)}</div><div class="s">${esc(r.symbol)} · keine Daten, Symbol prüfen</div></div></div>` : `
-    <button class="row" data-open="${esc(r.symbol)}">
-      <div class="logo">${esc(initials(r.name))}</div>
-      <div class="mid"><div class="t">${esc(r.name)}</div><div class="s">${sig(r.verdict)} ${held.has(r.symbol) ? '· im Depot' : ''}${k === 'earn' && r.next_earnings ? ' · ' + fDate(r.next_earnings.date, { day: '2-digit', month: '2-digit' }) : ''}</div></div>
-      ${spark(r.spark)}
-      <div class="r"><div class="t num">${money(r.price, r.currency)}</div><div class="s num ${cls(r.change_pct)}">${arrow(r.change_pct)}${pct(Math.abs(r.change_pct ?? 0), 2, false)}</div></div></button>`).join('') : '<div class="empty">Nichts gefunden.</div>';
+  const match = (r) => !q || (r.name || '').toLowerCase().includes(q) || r.symbol.toLowerCase().includes(q);
+  const sc = $('#sector-chips'), note = $('#watch-note');
+  if (mode === 'mine' && !q) {
+    sc.hidden = true;
+    const rows = sortRows(S.rows.filter((r) => w.has(r.symbol)), k);
+    $('#watch-list').innerHTML = rows.length ? rows.map((r) => watchRow(r, held, k)).join('') :
+      '<div class="empty">Deine Watchlist ist leer.<br><button class="btn" data-wm="all">Aktien entdecken</button></div>';
+    note.textContent = `${rows.length} Werte · Mit dem Stern unter „Alle Aktien“ fügst du weitere hinzu.`;
+    return;
+  }
+  // Alle Aktien (oder Suche): nach Sektoren gruppiert
+  const secs = ['Alle', ...[...new Set(S.rows.map((r) => r.sector || 'Sonstige'))].sort((a, b) => a === 'ETFs' ? 1 : b === 'ETFs' ? -1 : a.localeCompare(b, 'de'))];
+  if (!secs.includes(S.sector)) S.sector = 'Alle';
+  sc.hidden = !!q;
+  sc.innerHTML = secs.map((x) => `<button data-sec="${esc(x)}" class="${x === S.sector ? 'on' : ''}">${esc(x)}</button>`).join('');
+  const rows = S.rows.filter((r) => match(r) && (q || S.sector === 'Alle' || (r.sector || 'Sonstige') === S.sector));
+  const groups = {};
+  rows.forEach((r) => (groups[r.sector || 'Sonstige'] ||= []).push(r));
+  $('#watch-list').innerHTML = rows.length ? secs.filter((x) => groups[x]).map((x) =>
+    `<div class="sector-h"><span>${esc(x)}</span><span>${groups[x].length}</span></div>` + sortRows(groups[x], k).map((r) => watchRow(r, held, k)).join('')).join('')
+    : '<div class="empty">Nichts gefunden. Fehlt eine Aktie? Schreib sie in config/pool.json auf GitHub.</div>';
+  note.textContent = q ? '' : `${S.rows.length} Aktien im Pool · Stern antippen, um sie auf deine Watchlist zu setzen.`;
 }
 
 // ---------- Ansicht: Termine ----------
 function renderCal() {
   const held = new Set(S.depot.map((p) => p.symbol)), f = S.prefs.calF;
-  const ev = S.events.filter((e) => daysTo(e.date) >= -1 && (f === 'all' || (f === 'earnings' && e.type === 'earnings') || (f === 'div' && e.type !== 'earnings') || (f === 'depot' && held.has(e.symbol))));
+  const mine = new Set([...watchList(), ...held]);
+  const ev = S.events.filter((e) => daysTo(e.date) >= -1 && mine.has(e.symbol) && (f === 'all' || (f === 'earnings' && e.type === 'earnings') || (f === 'div' && e.type !== 'earnings') || (f === 'depot' && held.has(e.symbol))));
   $$('#cal-filter button').forEach((b) => b.classList.toggle('on', b.dataset.f === f));
   let month = '', html = '';
   for (const e of ev) {
@@ -301,10 +340,11 @@ async function openStock(sym, push = true) {
   const sh = $('#detail'); sh.hidden = false; document.body.style.overflow = 'hidden'; sh.scrollTop = 0;
   if (push) history.pushState({ stock: sym }, '', '#stock=' + encodeURIComponent(sym));
   $('#detail-sym').textContent = sym;
+  const ds = $('#detail-star'); ds.dataset.star = sym; ds.innerHTML = STAR; ds.classList.toggle('on', isWatched(sym));
   const b = $('#detail-body'); b.innerHTML = '<div class="skeleton" style="width:60%;height:30px"></div><div class="skeleton" style="height:200px"></div><div class="skeleton"></div>';
   try { renderDetail(await detail(sym)); } catch (_) { b.innerHTML = '<div class="empty">Für diese Aktie gibt es noch keine Daten.</div>'; }
 }
-function closeStock() { $('#detail').hidden = true; document.body.style.overflow = ''; }
+function closeStock() { $('#detail').hidden = true; document.body.style.overflow = ''; if (S.key) render(); }
 
 function fmtStat(s) {
   const v = s.value;
@@ -409,6 +449,14 @@ function icsFor(e) {
     `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${end}`, `SUMMARY:${esc2(e.title)}`, `DESCRIPTION:${esc2(e.description || '')}`,
     ...(e.url ? [`URL:${e.url}`] : []), 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc2(e.title)}`, 'TRIGGER:-PT15H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 }
+function myICS() {
+  const mine = new Set([...watchList(), ...S.depot.map((p) => p.symbol)]);
+  const ev = S.events.filter((e) => mine.has(e.symbol) && daysTo(e.date) >= 0);
+  if (!ev.length) return toast('Keine anstehenden Termine');
+  const bodies = ev.map((e) => icsFor(e).split('\r\n').filter((l) => !/^(BEGIN|END):VCALENDAR|^VERSION|^PRODID/.test(l)).join('\r\n'));
+  const txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Depot-App//DE', 'X-WR-CALNAME:Meine Aktien-Termine', ...bodies, 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(txt); a.download = 'meine-termine.ics'; document.body.appendChild(a); a.click(); a.remove();
+}
 function downloadICS(uid) {
   const e = S.events.find((x) => x.uid === uid) || ($('#detail-body')._events || []).find((x) => x.uid === uid); if (!e) return;
   const a = document.createElement('a');
@@ -445,9 +493,9 @@ function positionForm(sym) {
     $('#f-calc').textContent = q && p ? `Wert aktuell ${eur(q * p)}${b ? ' · ' + pct((p / b - 1) * 100, 1) + ' seit Kauf' : ''}` : '';
     return q ? { qty: q, buy_price: b } : null;
   };
-  const setMode = (m) => { mode = m; $$('.seg button').forEach((x) => x.classList.toggle('on', x.dataset.m === m)); $('#f-tr').hidden = m !== 'tr'; $('#f-qty').hidden = m !== 'qty'; calc(); };
+  const setMode = (m) => { mode = m; $$('#modal-card .seg button').forEach((x) => x.classList.toggle('on', x.dataset.m === m)); $('#f-tr').hidden = m !== 'tr'; $('#f-qty').hidden = m !== 'qty'; calc(); };
   setMode(mode);
-  $$('.seg button').forEach((x) => x.onclick = () => setMode(x.dataset.m));
+  $$('#modal-card .seg button').forEach((x) => x.onclick = () => setMode(x.dataset.m));
   $('#modal-card').oninput = calc; $('#f-sym').onchange = calc;
   $('#f-save').onclick = () => {
     const v = calc(); if (!v) return toast('Bitte Werte eintragen');
@@ -486,6 +534,9 @@ async function refresh(force) {
 
 document.addEventListener('click', (e) => {
   const t = e.target;
+  const st = t.closest('[data-star]'); if (st) return toggleWatch(st.dataset.star);
+  const wm = t.closest('[data-wm]'); if (wm) { S.wmode = wm.dataset.wm; if (S.tab !== 'watch') return showTab('watch'); window.scrollTo(0, 0); return renderWatch(); }
+  const sec = t.closest('[data-sec]'); if (sec) { S.sector = sec.dataset.sec; return renderWatch(); }
   const o = t.closest('[data-open]'); if (o && o.dataset.open) return openStock(o.dataset.open);
   const tab = t.closest('[data-tab]'); if (tab) return showTab(tab.dataset.tab);
   const rg = t.closest('[data-range]'); if (rg) { S.prefs.depotRange = rg.dataset.range; lsSet(LS_PREF, S.prefs); return renderDepot(); }
@@ -497,12 +548,13 @@ document.addEventListener('click', (e) => {
   const th = t.closest('[data-theme]'); if (th && th.tagName === 'BUTTON') { S.prefs.theme = th.dataset.theme; lsSet(LS_PREF, S.prefs); applyTheme(); return renderMore(); }
   const a = t.closest('[data-act]')?.dataset.act;
   if (a === 'add-position') positionForm(null);
-  if (a === 'close-detail') history.state?.stock ? history.back() : closeStock();
+  if (a === 'close-detail') { if (history.state?.stock) history.back(); else { history.replaceState(null, '', location.pathname + location.search); closeStock(); } }
   if (a === 'close-modal') closeModal();
   if (a === 'howto-add') howtoAdd();
   if (a === 'reload') { toast('Lade neu …'); refresh(true); }
   if (a === 'clear') { if (confirm('Alle Positionen auf diesem Gerät löschen?')) { S.depot = []; saveDepot(); render(); toast('Depot gelöscht'); } }
   if (a === 'logout') logout();
+  if (a === 'my-ics') myICS();
   if (a === 'reseed') { if (confirm('Lokale Änderungen verwerfen und den Depot-Stand aus GitHub laden?')) { seed().then((sd) => decryptJSON(S.key, sd)).then((r) => { S.depot = r.positions || []; S.depotBase = r.saved; saveDepot(); render(); toast('Depot geladen'); }).catch(() => toast('Laden fehlgeschlagen')); } }
   if (a === 'export') {
     const blob = new Blob([JSON.stringify({ app: 'depot', version: 1, saved: new Date().toISOString(), depot: S.depot }, null, 2)], { type: 'application/json' });

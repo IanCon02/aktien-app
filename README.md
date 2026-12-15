@@ -10,7 +10,11 @@ Schwarz-weiße Web-App im Stil von Trade Republic: Depot mit Verlauf, Watchlist 
 - Dein PC muss dafür nicht laufen.
 - **Login und Verschlüsselung:** Die App öffnet sich erst nach Anmeldung mit E-Mail und Passwort. Dein Depot liegt nur verschlüsselt (AES-256, Schlüssel aus E-Mail + Passwort) in `app/depot.enc.json` und auf dem Handy. Das Passwort selbst ist nirgends gespeichert.
 
-## Aktien hinzufügen oder entfernen
+## Aktien-Pool und Watchlist
+
+In `config/pool.json` stehen gut 100 wichtige Aktien aus 11 Sektoren. Sie werden alle mitberechnet. In der App tippst du unter „Watchlist → Alle Aktien“ auf den Stern, um eine Aktie auf deine Watchlist zu setzen. Die Auswahl wird verschlüsselt auf dem Handy gespeichert.
+
+## Aktien zum Pool oder zur Grundliste hinzufügen
 
 1. `config/watchlist.json` auf GitHub öffnen und auf den Stift tippen.
 2. Eine Zeile wie `{"symbol": "SAP.DE", "name": "SAP"},` ergänzen. Das Symbol findest du auf finance.yahoo.com (deutsche Börse: `.DE`, Tokio: `.T`, Toronto: `.TO`).

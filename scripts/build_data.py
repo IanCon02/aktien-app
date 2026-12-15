@@ -393,8 +393,16 @@ def build_stats(info, snap):
 # --------------------------------------------------------------------------
 # Eine Aktie komplett
 # --------------------------------------------------------------------------
+SECTOR_DE = {"Technology": "Technologie", "Communication Services": "Kommunikation",
+             "Consumer Cyclical": "Zyklischer Konsum", "Consumer Defensive": "Basiskonsum",
+             "Healthcare": "Gesundheit", "Financial Services": "Finanzen", "Industrials": "Industrie",
+             "Energy": "Energie", "Utilities": "Versorger", "Basic Materials": "Rohstoffe & Chemie",
+             "Real Estate": "Immobilien"}
+
+
 def process(entry, cfg):
     sym = entry["symbol"].strip().upper()
+    core = bool(entry.get("_core"))
     th = cfg["thresholds"]
     hist = yf.Ticker(sym).history(period="2y", auto_adjust=True)
     if hist is None or hist.empty or "Close" not in hist:
@@ -409,7 +417,7 @@ def process(entry, cfg):
     events = build_events(sym, name, info, cal)
     prep = get_prep(sym, 12)
     try:
-        news = cached("news", sym, cfg.get("news_refresh_hours", 3),
+        news = cached("news", sym, cfg.get("news_refresh_hours", 3) if core else cfg.get("pool_news_refresh_hours", 8),
                       lambda: get_news(sym, info.get("longName") or name, cfg["news_feeds"],
                                        int(cfg.get("news_max_age_days", 7))))
         news = {"items": news["items"][:40], "sources": news["sources"], "query_name": news["query_name"]}
@@ -424,8 +432,12 @@ def process(entry, cfg):
     today = dt.date.today().isoformat()
     nxt = next((e for e in events if e["type"] == "earnings" and e["date"] >= today), None)
     ccy = info.get("currency")
+    qtype = info.get("quoteType")
+    sector = entry.get("_sector") or ("ETFs" if qtype == "ETF" else SECTOR_DE.get(info.get("sector"), info.get("sector") or "Sonstige"))
+    for e in events:
+        e["core"] = core
     row = {
-        "symbol": sym, "name": name, "currency": ccy, "type": info.get("quoteType"),
+        "symbol": sym, "name": name, "sector": sector, "core": core, "currency": ccy, "type": info.get("quoteType"),
         "price": snap["price"], "change_pct": snap["change_pct"], "dist_sma200_pct": snap["dist_sma200_pct"],
         "rsi": snap["rsi"], "perf_1y": snap["perf_1y"], "score": ev["score"], "verdict": ev["verdict"],
         "sma50": snap["sma50"], "sma200": snap["sma200"], "prev_close": snap["prev_close"],
@@ -450,7 +462,10 @@ def main():
     t0 = time.time()
     cfg = load_json(os.path.join(ROOT, "config", "settings.json"), {})
     wl = load_json(os.path.join(ROOT, "config", "watchlist.json"), {"symbols": []})
-    entries = [e if isinstance(e, dict) else {"symbol": e} for e in wl.get("symbols", [])]
+    entries = [dict(e, _core=True) if isinstance(e, dict) else {"symbol": e, "_core": True} for e in wl.get("symbols", [])]
+    pool = load_json(os.path.join(ROOT, "config", "pool.json"), {"sectors": {}})
+    for sec, items in pool.get("sectors", {}).items():
+        entries += [dict(e, _sector=sec) for e in items]
     seen, uniq = set(), []
     for e in entries:
         s = (e.get("symbol") or "").strip().upper()
@@ -464,9 +479,10 @@ def main():
         except Exception as ex:
             print(f"  FEHLER {e['symbol']}: {ex}", flush=True)
             return ({"symbol": e["symbol"].upper(), "name": e.get("name") or e["symbol"],
+                     "sector": e.get("_sector") or "Sonstige", "core": bool(e.get("_core")),
                      "error": str(ex)[:200]}, None, [])
 
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    with ThreadPoolExecutor(max_workers=6) as ex:
         results = list(ex.map(run, uniq))
 
     rows, events = [], []
@@ -487,10 +503,11 @@ def main():
         "updated": now.isoformat(timespec="seconds"), "fx": fx, "thresholds": cfg.get("thresholds", {}),
         "repo": os.environ.get("GITHUB_REPOSITORY", ""), "count": len(rows),
         "errors": [r["symbol"] for r in rows if r.get("error")]})
+    core_ev = [e for e in events if e.get("core")]
     with open(os.path.join(OUT, "earnings.ics"), "w", encoding="utf-8", newline="") as fh:
-        fh.write(build_ics([e for e in events if e["type"] == "earnings"], "Earnings-Kalender"))
+        fh.write(build_ics([e for e in core_ev if e["type"] == "earnings"], "Earnings-Kalender"))
     with open(os.path.join(OUT, "termine.ics"), "w", encoding="utf-8", newline="") as fh:
-        fh.write(build_ics(events, "Aktien-Termine"))
+        fh.write(build_ics(core_ev, "Aktien-Termine"))
     ok = sum(1 for r in rows if not r.get("error"))
     print(f"\nFertig: {ok}/{len(rows)} Werte, {len(events)} Termine, {time.time() - t0:.0f} s")
     if ok == 0:

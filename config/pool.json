@@ -1,0 +1,134 @@
+{
+  "_hinweis": "Aktien-Pool nach Sektoren. Alle Werte hier werden mitberechnet; in der App wählst du per Stern aus, was auf deine Watchlist kommt. Yahoo-Finance-Symbole.",
+  "sectors": {
+    "Technologie": [
+      {"symbol": "AAPL", "name": "Apple"},
+      {"symbol": "MSFT", "name": "Microsoft"},
+      {"symbol": "AVGO", "name": "Broadcom"},
+      {"symbol": "TSM", "name": "TSMC ADR"},
+      {"symbol": "ASML.AS", "name": "ASML"},
+      {"symbol": "ORCL", "name": "Oracle"},
+      {"symbol": "CRM", "name": "Salesforce"},
+      {"symbol": "ADBE", "name": "Adobe"},
+      {"symbol": "QCOM", "name": "Qualcomm"},
+      {"symbol": "PLTR", "name": "Palantir"},
+      {"symbol": "IFX.DE", "name": "Infineon"}
+    ],
+    "Kommunikation": [
+      {"symbol": "META", "name": "Meta Platforms"},
+      {"symbol": "NFLX", "name": "Netflix"},
+      {"symbol": "TMUS", "name": "T-Mobile US"},
+      {"symbol": "DTE.DE", "name": "Deutsche Telekom"},
+      {"symbol": "DIS", "name": "Walt Disney"},
+      {"symbol": "SPOT", "name": "Spotify"},
+      {"symbol": "TCEHY", "name": "Tencent ADR"}
+    ],
+    "Zyklischer Konsum": [
+      {"symbol": "TSLA", "name": "Tesla"},
+      {"symbol": "HD", "name": "Home Depot"},
+      {"symbol": "MCD", "name": "McDonald's"},
+      {"symbol": "NKE", "name": "Nike"},
+      {"symbol": "BKNG", "name": "Booking Holdings"},
+      {"symbol": "BABA", "name": "Alibaba ADR"},
+      {"symbol": "MC.PA", "name": "LVMH"},
+      {"symbol": "RACE", "name": "Ferrari"},
+      {"symbol": "MBG.DE", "name": "Mercedes-Benz"},
+      {"symbol": "BMW.DE", "name": "BMW"},
+      {"symbol": "ADS.DE", "name": "Adidas"}
+    ],
+    "Basiskonsum": [
+      {"symbol": "WMT", "name": "Walmart"},
+      {"symbol": "COST", "name": "Costco"},
+      {"symbol": "PG", "name": "Procter & Gamble"},
+      {"symbol": "KO", "name": "Coca-Cola"},
+      {"symbol": "PEP", "name": "PepsiCo"},
+      {"symbol": "PM", "name": "Philip Morris"},
+      {"symbol": "NESN.SW", "name": "Nestlé"},
+      {"symbol": "OR.PA", "name": "L'Oréal"},
+      {"symbol": "ULVR.L", "name": "Unilever"},
+      {"symbol": "BEI.DE", "name": "Beiersdorf"}
+    ],
+    "Gesundheit": [
+      {"symbol": "LLY", "name": "Eli Lilly"},
+      {"symbol": "UNH", "name": "UnitedHealth"},
+      {"symbol": "ABBV", "name": "AbbVie"},
+      {"symbol": "MRK", "name": "Merck & Co."},
+      {"symbol": "TMO", "name": "Thermo Fisher"},
+      {"symbol": "ISRG", "name": "Intuitive Surgical"},
+      {"symbol": "AZN", "name": "AstraZeneca ADR"},
+      {"symbol": "NOVN.SW", "name": "Novartis"},
+      {"symbol": "ROG.SW", "name": "Roche"},
+      {"symbol": "SHL.DE", "name": "Siemens Healthineers"}
+    ],
+    "Finanzen": [
+      {"symbol": "JPM", "name": "JPMorgan Chase"},
+      {"symbol": "BRK-B", "name": "Berkshire Hathaway B"},
+      {"symbol": "V", "name": "Visa"},
+      {"symbol": "MA", "name": "Mastercard"},
+      {"symbol": "GS", "name": "Goldman Sachs"},
+      {"symbol": "BLK", "name": "BlackRock"},
+      {"symbol": "HSBC", "name": "HSBC ADR"},
+      {"symbol": "BNP.PA", "name": "BNP Paribas"},
+      {"symbol": "DBK.DE", "name": "Deutsche Bank"},
+      {"symbol": "CBK.DE", "name": "Commerzbank"},
+      {"symbol": "DB1.DE", "name": "Deutsche Börse"}
+    ],
+    "Industrie": [
+      {"symbol": "SIE.DE", "name": "Siemens"},
+      {"symbol": "RHM.DE", "name": "Rheinmetall"},
+      {"symbol": "HAG.DE", "name": "Hensoldt"},
+      {"symbol": "R3NK.DE", "name": "Renk"},
+      {"symbol": "MTX.DE", "name": "MTU Aero Engines"},
+      {"symbol": "DHL.DE", "name": "DHL Group"},
+      {"symbol": "AIR.PA", "name": "Airbus"},
+      {"symbol": "SAF.PA", "name": "Safran"},
+      {"symbol": "GE", "name": "GE Aerospace"},
+      {"symbol": "CAT", "name": "Caterpillar"},
+      {"symbol": "RTX", "name": "RTX"},
+      {"symbol": "LMT", "name": "Lockheed Martin"}
+    ],
+    "Energie": [
+      {"symbol": "XOM", "name": "ExxonMobil"},
+      {"symbol": "CVX", "name": "Chevron"},
+      {"symbol": "COP", "name": "ConocoPhillips"},
+      {"symbol": "SLB", "name": "SLB"},
+      {"symbol": "TTE.PA", "name": "TotalEnergies"},
+      {"symbol": "BP", "name": "BP ADR"},
+      {"symbol": "EQNR", "name": "Equinor ADR"},
+      {"symbol": "ENI.MI", "name": "Eni"}
+    ],
+    "Versorger": [
+      {"symbol": "NEE", "name": "NextEra Energy"},
+      {"symbol": "DUK", "name": "Duke Energy"},
+      {"symbol": "CEG", "name": "Constellation Energy"},
+      {"symbol": "VST", "name": "Vistra"},
+      {"symbol": "RWE.DE", "name": "RWE"},
+      {"symbol": "EOAN.DE", "name": "E.ON"},
+      {"symbol": "IBE.MC", "name": "Iberdrola"},
+      {"symbol": "ENEL.MI", "name": "Enel"}
+    ],
+    "Rohstoffe & Chemie": [
+      {"symbol": "LIN", "name": "Linde"},
+      {"symbol": "SHW", "name": "Sherwin-Williams"},
+      {"symbol": "FCX", "name": "Freeport-McMoRan (Kupfer)"},
+      {"symbol": "SCCO", "name": "Southern Copper"},
+      {"symbol": "NEM", "name": "Newmont (Gold)"},
+      {"symbol": "AEM", "name": "Agnico Eagle (Gold)"},
+      {"symbol": "RIO", "name": "Rio Tinto ADR"},
+      {"symbol": "BHP", "name": "BHP ADR"},
+      {"symbol": "ALB", "name": "Albemarle (Lithium)"},
+      {"symbol": "BAS.DE", "name": "BASF"},
+      {"symbol": "SY1.DE", "name": "Symrise"}
+    ],
+    "Immobilien": [
+      {"symbol": "PLD", "name": "Prologis"},
+      {"symbol": "AMT", "name": "American Tower"},
+      {"symbol": "EQIX", "name": "Equinix"},
+      {"symbol": "WELL", "name": "Welltower"},
+      {"symbol": "O", "name": "Realty Income"},
+      {"symbol": "SPG", "name": "Simon Property"},
+      {"symbol": "VNA.DE", "name": "Vonovia"},
+      {"symbol": "LEG.DE", "name": "LEG Immobilien"}
+    ]
+  }
+}

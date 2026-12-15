@@ -46,7 +46,8 @@
     <!-- WATCHLIST -->
     <section class="view" id="v-watch" hidden>
       <header class="head"><h1>Watchlist</h1></header>
-      <div class="search"><input id="q" type="search" placeholder="Suchen" autocomplete="off"></div>
+      <div class="seg" id="watch-mode"><button data-wm="mine" class="on">Meine Liste</button><button data-wm="all">Alle Aktien</button></div>
+      <div class="search"><input id="q" type="search" placeholder="Name oder Symbol suchen" autocomplete="off"></div>
       <div class="chips" id="sort-chips">
         <button data-sort="signal" class="on">Signal</button>
         <button data-sort="today">Heute</button>
@@ -54,8 +55,9 @@
         <button data-sort="earn">Earnings</button>
         <button data-sort="name">A–Z</button>
       </div>
+      <div class="chips" id="sector-chips" hidden></div>
       <div id="watch-list"></div>
-      <button class="btn ghost wide" data-act="howto-add">Aktie hinzufügen</button>
+      <p class="fine" id="watch-note"></p>
     </section>
 
     <!-- TERMINE -->
@@ -63,11 +65,11 @@
       <header class="head"><h1>Termine</h1></header>
       <div class="cal-actions">
         <a class="btn" id="sub-earn">Earnings abonnieren</a>
-        <a class="btn ghost" href="data/earnings.ics" download>.ics laden</a>
+        <button class="btn ghost" data-act="my-ics">Meine Termine</button>
       </div>
-      <p class="fine">Abonniert aktualisiert sich der Kalender automatisch. Für Mitteilungen am Vorabend: beim Abonnieren am iPhone „Hinweise entfernen“ ausschalten.</p>
+      <p class="fine">„Earnings abonnieren“ hält deine Grundliste automatisch aktuell. Für Mitteilungen am Vorabend beim Abonnieren am iPhone „Hinweise entfernen“ ausschalten. „Meine Termine“ lädt alle Termine deiner Watchlist und deines Depots einmalig als Datei.</p>
       <div class="chips" id="cal-filter">
-        <button data-f="all" class="on">Alle</button>
+        <button data-f="all" class="on">Meine</button>
         <button data-f="earnings">Earnings</button>
         <button data-f="div">Dividende</button>
         <button data-f="depot">Nur Depot</button>
@@ -91,7 +93,7 @@
 
   <!-- Aktien-Detail -->
   <div class="sheet" id="detail" hidden>
-    <div class="sheet-bar"><button class="back" data-act="close-detail" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="detail-sym"></span><span></span></div>
+    <div class="sheet-bar"><button class="back" data-act="close-detail" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="detail-sym"></span><button class="star big" id="detail-star" aria-label="Zur Watchlist"></button></div>
     <div class="sheet-body" id="detail-body"></div>
   </div>
 
