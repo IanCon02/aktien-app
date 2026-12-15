@@ -2,6 +2,7 @@
   "_hinweis": "Yahoo-Finance-Symbole. Xetra = .DE, Tokio = .T, Toronto = .TO, TSX Venture = .V, Australien = .AX, US-Aktien ohne Endung. Nach dem Speichern aktualisiert GitHub die App automatisch in ca. 3 Minuten.",
   "symbols": [
     {"symbol": "VWCE.DE", "name": "FTSE All-World (ETF)"},
+    {"symbol": "IS3N.DE", "name": "MSCI Emerging Markets (ETF)"},
     {"symbol": "EUNL.DE", "name": "Core MSCI World (ETF)"},
     {"symbol": "SXR8.DE", "name": "Core S&P 500 (ETF)"},
     {"symbol": "ENR.DE", "name": "Siemens Energy"},
