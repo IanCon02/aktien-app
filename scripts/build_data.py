@@ -403,7 +403,7 @@ def process(entry, cfg):
     df = compute_indicators(hist)
     snap = snapshot(df)
     info = get_info(sym, cfg.get("fundamentals_refresh_hours", 6))
-    name = info.get("shortName") or info.get("longName") or entry.get("name") or sym
+    name = entry.get("name") or info.get("longName") or re.sub(r"\s{2,}.*$", "", info.get("shortName") or "").strip() or sym
     ev = evaluate(snap, info, th)
     cal = get_calendar(sym, 12)
     events = build_events(sym, name, info, cal)
