@@ -475,7 +475,13 @@ def main():
 
     def run(e):
         try:
-            return process(e, cfg)
+            try:
+                return process(e, cfg)
+            except Exception as first:  # z. B. "database is locked" im yfinance-Cache: einmal neu versuchen
+                if "Keine Kursdaten" in str(first):
+                    raise
+                time.sleep(3)
+                return process(e, cfg)
         except Exception as ex:
             print(f"  FEHLER {e['symbol']}: {ex}", flush=True)
             return ({"symbol": e["symbol"].upper(), "name": e.get("name") or e["symbol"],
