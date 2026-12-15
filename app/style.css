@@ -120,7 +120,7 @@ h3 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacin
 
 /* Detail sheet */
 .sheet { position: fixed; inset: 0; background: var(--bg); z-index: 40; overflow-y: auto; -webkit-overflow-scrolling: touch; animation: up .28s cubic-bezier(.2,.8,.2,1); }
-@keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes up { from { transform: translateY(40px); } to { transform: none; } }
 .sheet-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); font-weight: 600; color: var(--muted); font-size: 14px; }
 .sheet-bar span:last-child { width: 40px; }
 .back { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
