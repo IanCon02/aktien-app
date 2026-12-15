@@ -1,0 +1,27 @@
+{
+  "_hinweis": "Grenzwerte für GO / NO-GO und Halten / Verkaufen. Prozentwerte in Prozent.",
+  "thresholds": {
+    "go_score": 70,
+    "nogo_score": 45,
+    "rsi_low": 30,
+    "rsi_high": 70,
+    "rsi_overheated": 80,
+    "max_forward_pe": 25,
+    "max_peg": 2,
+    "min_profit_margin": 10,
+    "max_debt_to_equity": 150,
+    "max_dist_high": 20,
+    "min_upside": 10,
+    "stop_loss": 15,
+    "trend_break_buffer": 3
+  },
+  "news_feeds": [
+    {"name": "Google News (DE)", "enabled": true, "url": "https://news.google.com/rss/search?q={query_de}+when:7d&hl=de&gl=DE&ceid=DE:de"},
+    {"name": "Google News (EN)", "enabled": true, "url": "https://news.google.com/rss/search?q={query_en}+when:7d&hl=en-US&gl=US&ceid=US:en"},
+    {"name": "finanzen.net", "enabled": true, "url": "https://news.google.com/rss/search?q={name_q}+site:finanzen.net+when:7d&hl=de&gl=DE&ceid=DE:de"},
+    {"name": "Handelsblatt", "enabled": true, "url": "https://news.google.com/rss/search?q={name_q}+site:handelsblatt.com+when:7d&hl=de&gl=DE&ceid=DE:de"}
+  ],
+  "news_max_age_days": 7,
+  "news_refresh_hours": 3,
+  "fundamentals_refresh_hours": 6
+}
